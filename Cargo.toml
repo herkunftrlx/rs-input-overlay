@@ -1,0 +1,18 @@
+[package]
+name = "rust-input-overlay"
+version = "1.0.0"
+edition = "2024"
+authors = ["Deniz Ilgaz <herkunftrlx>"]
+description = "Ultra-lightweight, 144Hz per-pixel alpha gaming input overlay & CPS counter written in pure Rust."
+license = "MIT"
+repository = "https://github.com/herkunftrlx/rust-input-overlay"
+
+[[bin]]
+name = "rust-input-overlay"
+path = "src/main.rs"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+strip = true
+panic = "abort"
