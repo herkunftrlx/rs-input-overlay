@@ -103,7 +103,7 @@ impl OverlayState {
         let kh = 31.0;
         let gap = 4.0;
 
-        // Row 0: ESC, 1, 2, 3, 4, 5 (6*40 + 5*4 = 260.0)
+        // Satır 0: ESC, 1, 2, 3, 4, 5 (6*40 + 5*4 = 260.0)
         let y0 = 0.0;
         let r0_w = 40.0;
         self.add_key("ESC", "ESC", &[27], 0.0, y0, r0_w, kh);
@@ -113,7 +113,7 @@ impl OverlayState {
         self.add_key("4", "4", &[52], (r0_w + gap) * 4.0, y0, r0_w, kh);
         self.add_key("5", "5", &[53], (r0_w + gap) * 5.0, y0, r0_w, kh);
 
-        // Row 1: TAB, Q, W, E, R, T (50 + 5*38 + 5*4 = 260.0)
+        // Satır 1: TAB, Q, W, E, R, T (50 + 5*38 + 5*4 = 260.0)
         let y1 = y0 + kh + gap;
         let tab_w = 50.0;
         let r1_w = 38.0;
@@ -124,7 +124,7 @@ impl OverlayState {
         self.add_key("R", "R", &[82], tab_w + gap + (r1_w + gap) * 3.0, y1, r1_w, kh);
         self.add_key("T", "T", &[84], tab_w + gap + (r1_w + gap) * 4.0, y1, r1_w, kh);
 
-        // Row 2: CAPS, A, S, D, F, G (55 + 5*37 + 5*4 = 260.0)
+        // Satır 2: CAPS, A, S, D, F, G (55 + 5*37 + 5*4 = 260.0)
         let y2 = y1 + kh + gap;
         let caps_w = 55.0;
         let r2_w = 37.0;
@@ -135,7 +135,7 @@ impl OverlayState {
         self.add_key("F", "F", &[70], caps_w + gap + (r2_w + gap) * 3.0, y2, r2_w, kh);
         self.add_key("G", "G", &[71], caps_w + gap + (r2_w + gap) * 4.0, y2, r2_w, kh);
 
-        // Row 3: SHIFT, (\ in ISO), Z, X, C, V (Total = 260.0)
+        // Satır 3: SHIFT, (ISO düzeninde \), Z, X, C, V (Toplam = 260.0)
         let y3 = y2 + kh + gap;
         let r3_w = 37.0;
         if is_iso {
@@ -155,7 +155,7 @@ impl OverlayState {
             self.add_key("V", "V", &[86], ansi_shift_w + gap + (r3_w + gap) * 3.0, y3, r3_w, kh);
         }
 
-        // Row 4: CTRL, WIN, ALT, SPACE (44 + 38 + 40 + 126 + 3*4 = 260.0)
+        // Satır 4: CTRL, WIN, ALT, SPACE (44 + 38 + 40 + 126 + 3*4 = 260.0)
         let y4 = y3 + kh + gap;
         let ctrl_w = 44.0;
         let win_w = 38.0;
@@ -174,14 +174,14 @@ impl OverlayState {
             kh,
         );
 
-        // Mouse Parts
+        // Fare Parçaları
         let mx = 274.0;
         let my = 0.0;
         let mw = 84.0;
         let btn_w = 37.0;
         let btn_h = 70.0;
 
-        // LMB
+        // Sol Tık (LMB)
         self.mouse_parts.push(MousePart {
             button: MouseButton::Left,
             label: String::new(),
@@ -194,7 +194,7 @@ impl OverlayState {
             glow: 0.0,
         });
 
-        // RMB
+        // Sağ Tık (RMB)
         self.mouse_parts.push(MousePart {
             button: MouseButton::Right,
             label: String::new(),
@@ -207,7 +207,7 @@ impl OverlayState {
             glow: 0.0,
         });
 
-        // Scroll Wheel (Middle)
+        // Kaydırma Tekerleği (Orta Tuş)
         let ww = 16.0;
         let wh = 36.0;
         self.mouse_parts.push(MousePart {
@@ -251,6 +251,7 @@ impl OverlayState {
         });
     }
 
+    #[allow(clippy::too_many_arguments)]
     fn add_key(&mut self, id: &str, label: &str, vks: &[u16], x: f64, y: f64, width: f64, height: f64) {
         self.keys.push(KeyCap {
             id: id.to_string(),
@@ -283,19 +284,15 @@ impl OverlayState {
         match btn {
             MouseButton::Left => self.lmb_phys_down = pressed,
             MouseButton::Right => self.rmb_phys_down = pressed,
-            // Side1 (Back) maps to Left Click (LMB) while Side1 itself remains unpressed per Test 9
+            // Side1 (Geri), Test 9 uyarınca kendisi basılı kalmazken Sol Tık'a (LMB) eşlenir
             MouseButton::Side1 => self.side1_phys_down = pressed,
-            // Side2 (Forward) maps to Right Click (RMB) while Side2 itself remains unpressed per Test 9
+            // Side2 (İleri), Test 9 uyarınca kendisi basılı kalmazken Sağ Tık'a (RMB) eşlenir
             MouseButton::Side2 => self.side2_phys_down = pressed,
-            MouseButton::WheelUp => {
-                if pressed {
-                    self.wheel_offset = (self.wheel_offset - 2.5).rem_euclid(6.5);
-                }
+            MouseButton::WheelUp if pressed => {
+                self.wheel_offset = (self.wheel_offset - 2.5).rem_euclid(6.5);
             }
-            MouseButton::WheelDown => {
-                if pressed {
-                    self.wheel_offset = (self.wheel_offset + 2.5).rem_euclid(6.5);
-                }
+            MouseButton::WheelDown if pressed => {
+                self.wheel_offset = (self.wheel_offset + 2.5).rem_euclid(6.5);
             }
             _ => {}
         }

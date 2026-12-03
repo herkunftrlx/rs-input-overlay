@@ -113,7 +113,7 @@ pub const IDC_ARROW: *const u16 = 32512 as *const u16;
 pub const IDC_HAND: *const u16 = 32649 as *const u16;
 pub const IDC_SIZEALL: *const u16 = 32646 as *const u16;
 
-// Raw Input Constants
+// Ham Girdi (Raw Input) Sabitleri
 pub const RIDEV_INPUTSINK: u32 = 0x00000100;
 pub const RID_INPUT: u32 = 0x10000003;
 pub const RIM_TYPEMOUSE: u32 = 0;
@@ -133,7 +133,7 @@ pub const RI_MOUSE_WHEEL: u16 = 0x0400;
 
 pub const RI_KEY_BREAK: u16 = 0x0001;
 
-// Virtual Keys
+// Sanal Tuşlar (Virtual Keys)
 pub const VK_LBUTTON: i32 = 0x01;
 pub const VK_RBUTTON: i32 = 0x02;
 pub const VK_MBUTTON: i32 = 0x04;
@@ -150,7 +150,7 @@ pub const VK_LMENU: i32 = 0xA4;
 pub const VK_RMENU: i32 = 0xA5;
 pub const VK_F10: i32 = 0x79; // 121
 
-// Tray Icon Constants
+// Sistem Tepsisi Simgesi Sabitleri
 pub const NIM_ADD: u32 = 0x00000000;
 pub const NIM_MODIFY: u32 = 0x00000001;
 pub const NIM_DELETE: u32 = 0x00000002;
@@ -158,7 +158,7 @@ pub const NIF_MESSAGE: u32 = 0x00000001;
 pub const NIF_ICON: u32 = 0x00000002;
 pub const NIF_TIP: u32 = 0x00000004;
 
-// Menu Constants
+// Menü Sabitleri
 pub const MF_STRING: u32 = 0x00000000;
 pub const MF_SEPARATOR: u32 = 0x00000800;
 pub const MF_CHECKED: u32 = 0x00000008;
@@ -588,7 +588,7 @@ pub fn create_app_icon() -> HICON {
             bmiHeader: BITMAPINFOHEADER {
                 biSize: std::mem::size_of::<BITMAPINFOHEADER>() as u32,
                 biWidth: size,
-                biHeight: -size, // top-down
+                biHeight: -size, // üstten aşağı
                 biPlanes: 1,
                 biBitCount: 32,
                 biCompression: BI_RGB,
@@ -607,7 +607,7 @@ pub fn create_app_icon() -> HICON {
                 for x in 0..size {
                     let fx = x as f64 + 0.5;
                     let fy = y as f64 + 0.5;
-                    // Rounded square icon with Sunset/Aurora gradient
+                    // Gün Batımı/Kuzey Işıkları gradyanlı yuvarlatılmış kare simge
                     let dx = (fx - 16.0).abs() - 10.0;
                     let dy = (fy - 16.0).abs() - 10.0;
                     let dist = (dx.max(0.0).powi(2) + dy.max(0.0).powi(2)).sqrt() + dx.max(dy).min(0.0) - 4.0;
@@ -618,9 +618,11 @@ pub fn create_app_icon() -> HICON {
                         let g = (237.0 + (81.0 - 237.0) * t) as u8;
                         let b = (154.0 + (224.0 - 154.0) * t) as u8;
 
-                        // Draw subtle inner "IO" key silhouette
-                        let in_key = (x >= 8 && x <= 13 && y >= 10 && y <= 21)
-                            || (x >= 16 && x <= 23 && y >= 10 && y <= 21 && !(x >= 18 && x <= 21 && y >= 12 && y <= 19));
+                        // İçeride ince "IO" tuş silueti çiz
+                        let in_key = ((8..=13).contains(&x) && (10..=21).contains(&y))
+                            || ((16..=23).contains(&x)
+                                && (10..=21).contains(&y)
+                                && !((18..=21).contains(&x) && (12..=19).contains(&y)));
                         let (fr, fg, fb) = if in_key {
                             (255u8, 255u8, 255u8)
                         } else {

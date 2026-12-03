@@ -262,10 +262,10 @@ unsafe extern "system" fn overlay_wnd_proc(
     match msg {
         WM_INPUT => {
             APP.with(|cell| {
-                if let Ok(mut opt) = cell.try_borrow_mut() {
-                    if let Some(app) = opt.as_mut() {
-                        process_raw_input(app, lparam as HRAWINPUT);
-                    }
+                if let Ok(mut opt) = cell.try_borrow_mut()
+                    && let Some(app) = opt.as_mut()
+                {
+                    process_raw_input(app, lparam as HRAWINPUT);
                 }
             });
             0
@@ -273,11 +273,11 @@ unsafe extern "system" fn overlay_wnd_proc(
         WM_HOTKEY => {
             if wparam as i32 == HOTKEY_ID {
                 APP.with(|cell| {
-                    if let Ok(mut opt) = cell.try_borrow_mut() {
-                        if let Some(app) = opt.as_mut() {
-                            app.user_visible = !app.user_visible;
-                            app.hud_dirty = true;
-                        }
+                    if let Ok(mut opt) = cell.try_borrow_mut()
+                        && let Some(app) = opt.as_mut()
+                    {
+                        app.user_visible = !app.user_visible;
+                        app.hud_dirty = true;
                     }
                 });
             }
@@ -285,84 +285,81 @@ unsafe extern "system" fn overlay_wnd_proc(
         }
         WM_LBUTTONDOWN => {
             APP.with(|cell| {
-                if let Ok(mut opt) = cell.try_borrow_mut() {
-                    if let Some(app) = opt.as_mut() {
-                        if app.move_mode {
-                            let mut pt = POINT::default();
-                            unsafe {
-                                GetCursorPos(&mut pt);
-                                SetCapture(hwnd);
-                            }
-                            let (ox, oy) = app.compute_overlay_pos();
-                            app.dragging_overlay = true;
-                            app.drag_offset = POINT {
-                                x: pt.x - ox,
-                                y: pt.y - oy,
-                            };
-                        }
+                if let Ok(mut opt) = cell.try_borrow_mut()
+                    && let Some(app) = opt.as_mut()
+                    && app.move_mode
+                {
+                    let mut pt = POINT::default();
+                    unsafe {
+                        GetCursorPos(&mut pt);
+                        SetCapture(hwnd);
                     }
+                    let (ox, oy) = app.compute_overlay_pos();
+                    app.dragging_overlay = true;
+                    app.drag_offset = POINT {
+                        x: pt.x - ox,
+                        y: pt.y - oy,
+                    };
                 }
             });
             0
         }
         WM_MOUSEMOVE => {
             APP.with(|cell| {
-                if let Ok(mut opt) = cell.try_borrow_mut() {
-                    if let Some(app) = opt.as_mut() {
-                        if app.dragging_overlay && app.move_mode {
-                            let mut pt = POINT::default();
-                            unsafe { GetCursorPos(&mut pt) };
-                            let new_x = (pt.x - app.drag_offset.x).max(0) as f64;
-                            let new_y = (pt.y - app.drag_offset.y).max(0) as f64;
-                            let screen_w = unsafe { GetSystemMetrics(SM_CXSCREEN) } as f64;
-                            let screen_h = unsafe { GetSystemMetrics(SM_CYSCREEN) } as f64;
-                            let (w, h) = app.overlay_pixel_size();
+                if let Ok(mut opt) = cell.try_borrow_mut()
+                    && let Some(app) = opt.as_mut()
+                    && app.dragging_overlay
+                    && app.move_mode
+                {
+                    let mut pt = POINT::default();
+                    unsafe { GetCursorPos(&mut pt) };
+                    let new_x = (pt.x - app.drag_offset.x).max(0) as f64;
+                    let new_y = (pt.y - app.drag_offset.y).max(0) as f64;
+                    let screen_w = unsafe { GetSystemMetrics(SM_CXSCREEN) } as f64;
+                    let screen_h = unsafe { GetSystemMetrics(SM_CYSCREEN) } as f64;
+                    let (w, h) = app.overlay_pixel_size();
 
-                            app.config.window_x = if app.config.anchor_right {
-                                (screen_w - new_x - w as f64).max(0.0)
-                            } else {
-                                new_x
-                            };
-                            app.config.window_y = if app.config.anchor_bottom {
-                                (screen_h - new_y - h as f64).max(0.0)
-                            } else {
-                                new_y
-                            };
-                            app.hud_dirty = true;
-                        }
-                    }
+                    app.config.window_x = if app.config.anchor_right {
+                        (screen_w - new_x - w as f64).max(0.0)
+                    } else {
+                        new_x
+                    };
+                    app.config.window_y = if app.config.anchor_bottom {
+                        (screen_h - new_y - h as f64).max(0.0)
+                    } else {
+                        new_y
+                    };
+                    app.hud_dirty = true;
                 }
             });
             0
         }
         WM_LBUTTONUP => {
             APP.with(|cell| {
-                if let Ok(mut opt) = cell.try_borrow_mut() {
-                    if let Some(app) = opt.as_mut() {
-                        if app.dragging_overlay {
-                            app.dragging_overlay = false;
-                            unsafe { ReleaseCapture() };
-                            app.config.save();
-                        }
-                    }
+                if let Ok(mut opt) = cell.try_borrow_mut()
+                    && let Some(app) = opt.as_mut()
+                    && app.dragging_overlay
+                {
+                    app.dragging_overlay = false;
+                    unsafe { ReleaseCapture() };
+                    app.config.save();
                 }
             });
             0
         }
         WM_RBUTTONUP => {
-            // Right click in move mode locks the overlay back to click-through!
+            // Taşıma modundayken sağ tık katmanı yeniden tıklama geçiren moda kilitler!
             APP.with(|cell| {
-                if let Ok(mut opt) = cell.try_borrow_mut() {
-                    if let Some(app) = opt.as_mut() {
-                        if app.move_mode {
-                            app.move_mode = false;
-                            app.dragging_overlay = false;
-                            app.apply_click_through();
-                            app.config.save();
-                            app.hud_dirty = true;
-                            app.settings_dirty = true;
-                        }
-                    }
+                if let Ok(mut opt) = cell.try_borrow_mut()
+                    && let Some(app) = opt.as_mut()
+                    && app.move_mode
+                {
+                    app.move_mode = false;
+                    app.dragging_overlay = false;
+                    app.apply_click_through();
+                    app.config.save();
+                    app.hud_dirty = true;
+                    app.settings_dirty = true;
                 }
             });
             0
@@ -371,15 +368,15 @@ unsafe extern "system" fn overlay_wnd_proc(
             let event = (lparam as u32) & 0xFFFF;
             if event == WM_LBUTTONDBLCLK || event == WM_LBUTTONUP {
                 APP.with(|cell| {
-                    if let Ok(mut opt) = cell.try_borrow_mut() {
-                        if let Some(app) = opt.as_mut() {
-                            unsafe {
-                                ShowWindow(app.hwnd_settings, SW_SHOW);
-                                ShowWindow(app.hwnd_settings, SW_RESTORE);
-                                SetForegroundWindow(app.hwnd_settings);
-                            }
-                            app.settings_dirty = true;
+                    if let Ok(mut opt) = cell.try_borrow_mut()
+                        && let Some(app) = opt.as_mut()
+                    {
+                        unsafe {
+                            ShowWindow(app.hwnd_settings, SW_SHOW);
+                            ShowWindow(app.hwnd_settings, SW_RESTORE);
+                            SetForegroundWindow(app.hwnd_settings);
                         }
+                        app.settings_dirty = true;
                     }
                 });
             } else if event == WM_RBUTTONUP {
@@ -399,7 +396,7 @@ unsafe extern "system" fn settings_wnd_proc(
 ) -> LRESULT {
     match msg {
         WM_CLOSE => {
-            // Hide instead of closing so overlay stays alive in system tray
+            // Katmanın sistem tepsisinde çalışmaya devam etmesi için kapatmak yerine gizle
             unsafe { ShowWindow(hwnd, SW_HIDE) };
             0
         }
@@ -409,20 +406,20 @@ unsafe extern "system" fn settings_wnd_proc(
                 let mut ps: PAINTSTRUCT = std::mem::zeroed();
                 let hdc = BeginPaint(hwnd, &mut ps);
                 APP.with(|cell| {
-                    if let Ok(mut opt) = cell.try_borrow_mut() {
-                        if let Some(app) = opt.as_mut() {
-                            BitBlt(
-                                hdc,
-                                0,
-                                0,
-                                SETTINGS_W,
-                                SETTINGS_H,
-                                app.settings_gui.surface.hdc,
-                                0,
-                                0,
-                                SRCCOPY,
-                            );
-                        }
+                    if let Ok(mut opt) = cell.try_borrow_mut()
+                        && let Some(app) = opt.as_mut()
+                    {
+                        BitBlt(
+                            hdc,
+                            0,
+                            0,
+                            SETTINGS_W,
+                            SETTINGS_H,
+                            app.settings_gui.surface.hdc,
+                            0,
+                            0,
+                            SRCCOPY,
+                        );
                     }
                 });
                 EndPaint(hwnd, &ps);
@@ -433,24 +430,24 @@ unsafe extern "system" fn settings_wnd_proc(
             let mx = (lparam & 0xFFFF) as i16 as i32;
             let my = ((lparam >> 16) & 0xFFFF) as i16 as i32;
             APP.with(|cell| {
-                if let Ok(mut opt) = cell.try_borrow_mut() {
-                    if let Some(app) = opt.as_mut() {
-                        let mut matched_idx = None;
-                        for (idx, r) in app.settings_gui.hit_regions.iter().enumerate() {
-                            if mx >= r.x && mx <= r.x + r.w && my >= r.y && my <= r.y + r.h {
-                                matched_idx = Some(idx);
-                                break;
-                            }
+                if let Ok(mut opt) = cell.try_borrow_mut()
+                    && let Some(app) = opt.as_mut()
+                {
+                    let mut matched_idx = None;
+                    for (idx, r) in app.settings_gui.hit_regions.iter().enumerate() {
+                        if mx >= r.x && mx <= r.x + r.w && my >= r.y && my <= r.y + r.h {
+                            matched_idx = Some(idx);
+                            break;
                         }
-                        if let Some(idx) = matched_idx {
-                            let region = app.settings_gui.hit_regions[idx].clone();
-                            if region.is_slider {
-                                app.settings_gui.dragging_slider = Some(idx);
-                                unsafe { SetCapture(hwnd) };
-                                update_slider_from_mouse(app, &region, mx);
-                            } else {
-                                app.handle_ui_action(region.action);
-                            }
+                    }
+                    if let Some(idx) = matched_idx {
+                        let region = app.settings_gui.hit_regions[idx].clone();
+                        if region.is_slider {
+                            app.settings_gui.dragging_slider = Some(idx);
+                            unsafe { SetCapture(hwnd) };
+                            update_slider_from_mouse(app, &region, mx);
+                        } else {
+                            app.handle_ui_action(region.action);
                         }
                     }
                 }
@@ -460,27 +457,24 @@ unsafe extern "system" fn settings_wnd_proc(
         WM_MOUSEMOVE => {
             let mx = (lparam & 0xFFFF) as i16 as i32;
             APP.with(|cell| {
-                if let Ok(mut opt) = cell.try_borrow_mut() {
-                    if let Some(app) = opt.as_mut() {
-                        if let Some(idx) = app.settings_gui.dragging_slider {
-                            if let Some(region) = app.settings_gui.hit_regions.get(idx).cloned() {
-                                update_slider_from_mouse(app, &region, mx);
-                            }
-                        }
-                    }
+                if let Ok(mut opt) = cell.try_borrow_mut()
+                    && let Some(app) = opt.as_mut()
+                    && let Some(idx) = app.settings_gui.dragging_slider
+                    && let Some(region) = app.settings_gui.hit_regions.get(idx).cloned()
+                {
+                    update_slider_from_mouse(app, &region, mx);
                 }
             });
             0
         }
         WM_LBUTTONUP => {
             APP.with(|cell| {
-                if let Ok(mut opt) = cell.try_borrow_mut() {
-                    if let Some(app) = opt.as_mut() {
-                        if app.settings_gui.dragging_slider.is_some() {
-                            app.settings_gui.dragging_slider = None;
-                            unsafe { ReleaseCapture() };
-                        }
-                    }
+                if let Ok(mut opt) = cell.try_borrow_mut()
+                    && let Some(app) = opt.as_mut()
+                    && app.settings_gui.dragging_slider.is_some()
+                {
+                    app.settings_gui.dragging_slider = None;
+                    unsafe { ReleaseCapture() };
                 }
             });
             0
@@ -558,7 +552,7 @@ fn process_raw_input(app: &mut AppRuntime, h_raw: HRAWINPUT) {
                 app.state.set_mouse_state(MouseButton::Middle, false);
                 app.hud_dirty = true;
             }
-            // Side 1 (Back / Button 4) -> Left Click & CPS
+            // Side 1 (Geri / Düğme 4) -> Sol Tık ve CPS
             if (flags & RI_MOUSE_BUTTON_4_DOWN) != 0 {
                 app.state.record_left_click(now);
                 app.state.set_mouse_state(MouseButton::Side1, true);
@@ -568,7 +562,7 @@ fn process_raw_input(app: &mut AppRuntime, h_raw: HRAWINPUT) {
                 app.state.set_mouse_state(MouseButton::Side1, false);
                 app.hud_dirty = true;
             }
-            // Side 2 (Forward / Button 5) -> Right Click & CPS
+            // Side 2 (İleri / Düğme 5) -> Sağ Tık ve CPS
             if (flags & RI_MOUSE_BUTTON_5_DOWN) != 0 {
                 app.state.record_right_click(now);
                 app.state.set_mouse_state(MouseButton::Side2, true);
@@ -606,27 +600,27 @@ fn show_tray_context_menu(hwnd: HWND) {
             return;
         }
 
-        AppendMenuW(hmenu, MF_STRING, MENU_SETTINGS, to_wide("Settings...").as_ptr());
+        AppendMenuW(hmenu, MF_STRING, MENU_SETTINGS, to_wide("Ayarlar...").as_ptr());
         AppendMenuW(
             hmenu,
             MF_STRING,
             MENU_TOGGLE,
-            to_wide("Toggle Overlay (Ctrl+Alt+F10)").as_ptr(),
+            to_wide("Katmanı Göster / Gizle (Ctrl+Alt+F10)").as_ptr(),
         );
         AppendMenuW(
             hmenu,
             MF_STRING,
             MENU_MOVE,
-            to_wide("Move Overlay (Drag Mode)").as_ptr(),
+            to_wide("Katmanı Taşı (Sürükleme Modu)").as_ptr(),
         );
         AppendMenuW(hmenu, MF_SEPARATOR, 0, null());
-        AppendMenuW(hmenu, MF_STRING, MENU_PRESET_SUNSET, to_wide("Preset: Sunset").as_ptr());
-        AppendMenuW(hmenu, MF_STRING, MENU_PRESET_AURORA, to_wide("Preset: Aurora").as_ptr());
-        AppendMenuW(hmenu, MF_STRING, MENU_PRESET_OCEAN, to_wide("Preset: Ocean").as_ptr());
-        AppendMenuW(hmenu, MF_STRING, MENU_PRESET_ROSE, to_wide("Preset: Rose").as_ptr());
-        AppendMenuW(hmenu, MF_STRING, MENU_PRESET_SAKURA, to_wide("Preset: Sakura 🌸").as_ptr());
+        AppendMenuW(hmenu, MF_STRING, MENU_PRESET_SUNSET, to_wide("Ön Ayar: Gün Batımı").as_ptr());
+        AppendMenuW(hmenu, MF_STRING, MENU_PRESET_AURORA, to_wide("Ön Ayar: Kuzey Işıkları").as_ptr());
+        AppendMenuW(hmenu, MF_STRING, MENU_PRESET_OCEAN, to_wide("Ön Ayar: Okyanus").as_ptr());
+        AppendMenuW(hmenu, MF_STRING, MENU_PRESET_ROSE, to_wide("Ön Ayar: Gül").as_ptr());
+        AppendMenuW(hmenu, MF_STRING, MENU_PRESET_SAKURA, to_wide("Ön Ayar: Sakura 🌸").as_ptr());
         AppendMenuW(hmenu, MF_SEPARATOR, 0, null());
-        AppendMenuW(hmenu, MF_STRING, MENU_EXIT, to_wide("Exit Input Overlay").as_ptr());
+        AppendMenuW(hmenu, MF_STRING, MENU_EXIT, to_wide("Girdi Katmanından Çık").as_ptr());
 
         let mut pt = POINT::default();
         GetCursorPos(&mut pt);
@@ -647,42 +641,42 @@ fn show_tray_context_menu(hwnd: HWND) {
         }
 
         APP.with(|cell| {
-            if let Ok(mut opt) = cell.try_borrow_mut() {
-                if let Some(app) = opt.as_mut() {
-                    match cmd {
-                        MENU_SETTINGS => {
-                            ShowWindow(app.hwnd_settings, SW_SHOW);
-                            ShowWindow(app.hwnd_settings, SW_RESTORE);
-                            SetForegroundWindow(app.hwnd_settings);
-                            app.settings_dirty = true;
-                        }
-                        MENU_TOGGLE => {
-                            app.user_visible = !app.user_visible;
-                            app.hud_dirty = true;
-                        }
-                        MENU_MOVE => {
-                            app.handle_ui_action(UiAction::ToggleMoveMode);
-                        }
-                        MENU_PRESET_SUNSET => {
-                            app.handle_ui_action(UiAction::SetPreset("Sunset", "#FFB25B", "#C079F2"));
-                        }
-                        MENU_PRESET_AURORA => {
-                            app.handle_ui_action(UiAction::SetPreset("Aurora", "#4EED9A", "#9B51E0"));
-                        }
-                        MENU_PRESET_OCEAN => {
-                            app.handle_ui_action(UiAction::SetPreset("Ocean", "#40C9FF", "#4B72FA"));
-                        }
-                        MENU_PRESET_ROSE => {
-                            app.handle_ui_action(UiAction::SetPreset("Rose", "#FFB88C", "#EA5455"));
-                        }
-                        MENU_PRESET_SAKURA => {
-                            app.handle_ui_action(UiAction::SetPreset("Sakura 🌸", "#FF9A9E", "#FECFEF"));
-                        }
-                        MENU_EXIT => {
-                            app.handle_ui_action(UiAction::ExitApp);
-                        }
-                        _ => {}
+            if let Ok(mut opt) = cell.try_borrow_mut()
+                && let Some(app) = opt.as_mut()
+            {
+                match cmd {
+                    MENU_SETTINGS => {
+                        ShowWindow(app.hwnd_settings, SW_SHOW);
+                        ShowWindow(app.hwnd_settings, SW_RESTORE);
+                        SetForegroundWindow(app.hwnd_settings);
+                        app.settings_dirty = true;
                     }
+                    MENU_TOGGLE => {
+                        app.user_visible = !app.user_visible;
+                        app.hud_dirty = true;
+                    }
+                    MENU_MOVE => {
+                        app.handle_ui_action(UiAction::ToggleMoveMode);
+                    }
+                    MENU_PRESET_SUNSET => {
+                        app.handle_ui_action(UiAction::SetPreset("Sunset", "#FFB25B", "#C079F2"));
+                    }
+                    MENU_PRESET_AURORA => {
+                        app.handle_ui_action(UiAction::SetPreset("Aurora", "#4EED9A", "#9B51E0"));
+                    }
+                    MENU_PRESET_OCEAN => {
+                        app.handle_ui_action(UiAction::SetPreset("Ocean", "#40C9FF", "#4B72FA"));
+                    }
+                    MENU_PRESET_ROSE => {
+                        app.handle_ui_action(UiAction::SetPreset("Rose", "#FFB88C", "#EA5455"));
+                    }
+                    MENU_PRESET_SAKURA => {
+                        app.handle_ui_action(UiAction::SetPreset("Sakura 🌸", "#FF9A9E", "#FECFEF"));
+                    }
+                    MENU_EXIT => {
+                        app.handle_ui_action(UiAction::ExitApp);
+                    }
+                    _ => {}
                 }
             }
         });
@@ -691,7 +685,7 @@ fn show_tray_context_menu(hwnd: HWND) {
 
 fn poll_hardware_watchdog(app: &mut AppRuntime) {
     unsafe {
-        // Reconcile physical key states so no key can ever get stuck
+        // Hiçbir tuşun basılı kalmaması için fiziksel tuş durumlarını donanımla eşitle
         let mut any_changed = false;
         for k in &mut app.state.keys {
             let mut down = false;
@@ -710,7 +704,7 @@ fn poll_hardware_watchdog(app: &mut AppRuntime) {
             }
         }
 
-        // Reconcile LMB / RMB / Side1 / Side2 watchdog
+        // LMB / RMB / Side1 / Side2 gözcüsü eşitlemesi
         let lmb = (GetAsyncKeyState(VK_LBUTTON) as u16 & 0x8000) != 0;
         let rmb = (GetAsyncKeyState(VK_RBUTTON) as u16 & 0x8000) != 0;
         let s1 = (GetAsyncKeyState(VK_XBUTTON1) as u16 & 0x8000) != 0;
@@ -742,7 +736,7 @@ fn poll_hardware_watchdog(app: &mut AppRuntime) {
             }
         }
 
-        // Fallback hotkey detection: Ctrl + Alt + F10
+        // Yedek kısayol algılama: Ctrl + Alt + F10
         let ctrl_down = (GetAsyncKeyState(VK_CONTROL) as u16 & 0x8000) != 0
             || (GetAsyncKeyState(VK_LCONTROL) as u16 & 0x8000) != 0
             || (GetAsyncKeyState(VK_RCONTROL) as u16 & 0x8000) != 0;
@@ -829,7 +823,7 @@ fn main() {
         let hwnd_overlay = CreateWindowExW(
             ex_style,
             overlay_class.as_ptr(),
-            to_wide("Input Overlay HUD (Rust)").as_ptr(),
+            to_wide("Girdi Katmanı HUD (Rust)").as_ptr(),
             WS_POPUP | WS_VISIBLE,
             24,
             100,
@@ -851,7 +845,7 @@ fn main() {
         let hwnd_settings = CreateWindowExW(
             0,
             settings_class.as_ptr(),
-            to_wide("Input Overlay — Settings (100% Pure Rust 🦀)").as_ptr(),
+            to_wide("Girdi Katmanı — Ayarlar (%100 Saf Rust 🦀)").as_ptr(),
             WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX,
             sx,
             sy,
@@ -863,17 +857,17 @@ fn main() {
             null_mut(),
         );
 
-        // Register Raw Input Devices (Mouse & Keyboard with RIDEV_INPUTSINK for 0.00ms game latency)
+        // Ham Girdi Aygıtlarını Kaydet (0.00 ms oyun gecikmesi için RIDEV_INPUTSINK ile Fare ve Klavye)
         let rids = [
             RAWINPUTDEVICE {
                 usUsagePage: 0x01,
-                usUsage: 0x02, // Mouse
+                usUsage: 0x02, // Fare
                 dwFlags: RIDEV_INPUTSINK,
                 hwndTarget: hwnd_overlay,
             },
             RAWINPUTDEVICE {
                 usUsagePage: 0x01,
-                usUsage: 0x06, // Keyboard
+                usUsage: 0x06, // Klavye
                 dwFlags: RIDEV_INPUTSINK,
                 hwndTarget: hwnd_overlay,
             },
@@ -891,7 +885,7 @@ fn main() {
             config.hotkey_vk,
         );
 
-        // System Tray Icon
+        // Sistem Tepsisi Simgesi
         let mut nid: NOTIFYICONDATAW = std::mem::zeroed();
         nid.cbSize = std::mem::size_of::<NOTIFYICONDATAW>() as u32;
         nid.hWnd = hwnd_overlay;
@@ -899,7 +893,7 @@ fn main() {
         nid.uFlags = NIF_MESSAGE | NIF_ICON | NIF_TIP;
         nid.uCallbackMessage = WM_TRAYICON;
         nid.hIcon = h_icon;
-        let tip = to_wide("Input Overlay (Pure Rust 144Hz + CPS)");
+        let tip = to_wide("Girdi Katmanı (Saf Rust 144Hz + CPS)");
         for (i, &ch) in tip.iter().take(127).enumerate() {
             nid.szTip[i] = ch;
         }
@@ -966,44 +960,44 @@ fn main() {
 
             let mut keep_running = true;
             APP.with(|cell| {
-                if let Ok(mut opt) = cell.try_borrow_mut() {
-                    if let Some(app) = opt.as_mut() {
-                        if !app.running {
-                            keep_running = false;
-                            return;
-                        }
+                if let Ok(mut opt) = cell.try_borrow_mut()
+                    && let Some(app) = opt.as_mut()
+                {
+                    if !app.running {
+                        keep_running = false;
+                        return;
+                    }
 
-                        poll_hardware_watchdog(app);
+                    poll_hardware_watchdog(app);
 
-                        if app.state.update_cps_at(now) {
+                    if app.state.update_cps_at(now) {
+                        app.hud_dirty = true;
+                    }
+
+                    if app.state.step_animations(dt, now) {
+                        app.hud_dirty = true;
+                    }
+
+                    // Ön plandaki uygulama filtresini her 250 ms'de bir denetle
+                    if now.saturating_duration_since(last_app_check) >= Duration::from_millis(250) {
+                        last_app_check = now;
+                        let new_vis = if !app.config.only_selected_apps || app.config.applications.is_empty() {
+                            true
+                        } else {
+                            let fg = get_foreground_process_path();
+                            app.config.matches_application(&fg)
+                        };
+                        if new_vis != app.app_filter_visible {
+                            app.app_filter_visible = new_vis;
                             app.hud_dirty = true;
                         }
+                    }
 
-                        if app.state.step_animations(dt, now) {
-                            app.hud_dirty = true;
-                        }
-
-                        // Check foreground app filter every 250ms
-                        if now.saturating_duration_since(last_app_check) >= Duration::from_millis(250) {
-                            last_app_check = now;
-                            let new_vis = if !app.config.only_selected_apps || app.config.applications.is_empty() {
-                                true
-                            } else {
-                                let fg = get_foreground_process_path();
-                                app.config.matches_application(&fg)
-                            };
-                            if new_vis != app.app_filter_visible {
-                                app.app_filter_visible = new_vis;
-                                app.hud_dirty = true;
-                            }
-                        }
-
-                        if app.hud_dirty {
-                            app.update_overlay_window();
-                        }
-                        if app.settings_dirty {
-                            app.repaint_settings();
-                        }
+                    if app.hud_dirty {
+                        app.update_overlay_window();
+                    }
+                    if app.settings_dirty {
+                        app.repaint_settings();
                     }
                 }
             });
@@ -1018,7 +1012,7 @@ fn main() {
             }
         }
 
-        // Cleanup
+        // Kaynakları temizle
         Shell_NotifyIconW(NIM_DELETE, &nid);
         UnregisterHotKey(hwnd_overlay, HOTKEY_ID);
         DestroyWindow(hwnd_settings);
@@ -1048,13 +1042,13 @@ mod tests {
         assert!((cfg.fill_opacity - 0.45).abs() < 0.001);
         assert!(cfg.show_cps);
 
-        // COLORREF conversions (#FFB25B <-> 6009599, #C079F2 <-> 15890880)
+        // COLORREF dönüşümleri (#FFB25B <-> 6009599, #C079F2 <-> 15890880)
         assert_eq!(OverlayConfig::color_ref_to_hex(6009599), "#FFB25B");
         assert_eq!(OverlayConfig::color_ref_to_hex(15890880), "#C079F2");
         assert_eq!(OverlayConfig::hex_to_color_ref("#FFB25B"), 6009599);
         assert_eq!(OverlayConfig::hex_to_color_ref("#C079F2"), 15890880);
 
-        // INI Import
+        // INI İçe Aktarma
         let sample_ini = "\
 [General]
 scale=125
@@ -1078,7 +1072,7 @@ path1=C:\\Games\\RocketLeague.exe
         assert!(ini_cfg.only_selected_apps);
         assert_eq!(ini_cfg.applications.len(), 2);
 
-        // JSON Roundtrip
+        // JSON Gidiş-Dönüş Doğrulaması
         let json = ini_cfg.to_json();
         let parsed = OverlayConfig::from_json(&json);
         assert_eq!(parsed.style, "Gradient");
@@ -1122,7 +1116,7 @@ path1=C:\\Games\\RocketLeague.exe
         assert_eq!(state.current_right_cps, 9);
         assert_eq!(state.peak_cps, 24);
 
-        // Expire clicks older than 1000ms
+        // 1000 ms'den eski tıklamaların süresini doldur
         let future = now + Duration::from_millis(800);
         state.update_cps_at(future);
         assert!(state.current_left_cps < 15);
@@ -1134,7 +1128,7 @@ path1=C:\\Games\\RocketLeague.exe
         let required_vks: [u16; 11] = [16, 160, 161, 17, 162, 163, 18, 164, 165, 91, 92];
         for vk in required_vks {
             let found = state.keys.iter().any(|k| k.vk_codes.contains(&vk));
-            assert!(found, "Missing modifier mapping for VK={}", vk);
+            assert!(found, "VK={} için değiştirici tuş eşlemesi eksik", vk);
         }
 
         for btn in [
@@ -1146,7 +1140,7 @@ path1=C:\\Games\\RocketLeague.exe
         ] {
             assert!(
                 state.mouse_parts.iter().any(|m| m.button == btn),
-                "Missing mouse button {:?}",
+                "{:?} fare düğmesi eksik",
                 btn
             );
         }
@@ -1165,11 +1159,11 @@ path1=C:\\Games\\RocketLeague.exe
                     *entry = right;
                 }
             }
-            assert_eq!(row_max.len(), 5, "Expected 5 keyboard rows");
+            assert_eq!(row_max.len(), 5, "5 klavye satırı bekleniyordu");
             for (y, max_x) in row_max {
                 assert!(
                     (max_x - 260.0).abs() < 0.1,
-                    "Row at Y={} does not flush to 260.0px (got {})",
+                    "Y={} satırı 260.0 px genişliğine hizalanmadı (ölçülen {})",
                     y,
                     max_x
                 );
@@ -1209,14 +1203,14 @@ path1=C:\\Games\\RocketLeague.exe
         let cfg = OverlayConfig::default();
         assert!(cfg.matches_application(r"C:\custom\path\javaw.exe"));
         assert!(cfg.matches_application(r"D:\Steam\RocketLeague.exe"));
-        assert!(!cfg.matches_application(r"C:\Users\denizrl_\Discord.exe"));
+        assert!(!cfg.matches_application(r"C:\Users\user\Discord.exe"));
     }
 
     #[test]
     fn test_9_side_thumb_button_mapping() {
         let mut state = OverlayState::new(false);
 
-        // Side1 (Back) -> Activates Left mouse button, Side1 itself stays unpressed
+        // Side1 (Geri) -> Sol fare tuşunu etkinleştirir, Side1 kendisi basılı kalmaz
         state.set_mouse_state(MouseButton::Side1, true);
         assert!(state.is_mouse_pressed(MouseButton::Left));
         assert!(!state.is_mouse_pressed(MouseButton::Side1));
@@ -1224,7 +1218,7 @@ path1=C:\\Games\\RocketLeague.exe
         state.set_mouse_state(MouseButton::Side1, false);
         assert!(!state.is_mouse_pressed(MouseButton::Left));
 
-        // Side2 (Forward) -> Activates Right mouse button, Side2 itself stays unpressed
+        // Side2 (İleri) -> Sağ fare tuşunu etkinleştirir, Side2 kendisi basılı kalmaz
         state.set_mouse_state(MouseButton::Side2, true);
         assert!(state.is_mouse_pressed(MouseButton::Right));
         assert!(!state.is_mouse_pressed(MouseButton::Side2));

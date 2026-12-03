@@ -3,9 +3,9 @@ name = "rust-input-overlay"
 version = "1.0.0"
 edition = "2024"
 authors = ["Deniz Ilgaz <herkunftrlx>"]
-description = "Ultra-lightweight, 144Hz per-pixel alpha gaming input overlay & CPS counter written in pure Rust."
+description = "Saf Rust ile yazılmış, ultra hafif, 144 Hz piksel bazlı alfa oyun girdi katmanı ve canlı CPS sayacı."
 license = "MIT"
-repository = "https://github.com/herkunftrlx/rust-input-overlay"
+repository = "https://github.com/herkunftrlx/rs-input-overlay"
 
 [[bin]]
 name = "rust-input-overlay"

@@ -1,56 +1,76 @@
-# 🦀 rust-input-overlay — 144Hz Gaming Input & Real-Time CPS HUD
+# 🦀 rust-input-overlay — 144 Hz Oyun Girdi Katmanı ve Canlı CPS Sayacı
 
-[![Rust](https://img.shields.io/badge/Language-100%25_Pure_Rust-orange?logo=rust)](https://www.rust-lang.org/)
-[![Platform](https://img.shields.io/badge/Platform-Windows_10%2F11_x64-0078D6?logo=windows)](https://github.com/herkunftrlx)
-[![Latency](https://img.shields.io/badge/Input_Lag-0.00ms_(Raw_Input)-brightgreen)]()
-[![Dependencies](https://img.shields.io/badge/External_Crates-0_(Zero_Bloat)-blueviolet)]()
+[![Rust](https://img.shields.io/badge/Dil-%25100_Saf_Rust-orange?logo=rust)](https://www.rust-lang.org/)
+[![Platform](https://img.shields.io/badge/Platform-Windows_10%2F11_x64-0078D6?logo=windows)](https://github.com/herkunftrlx/rs-input-overlay)
+[![Latency](https://img.shields.io/badge/Giriş_Gecikmesi-0.00_ms_(Ham_Girdi)-brightgreen)](https://github.com/herkunftrlx/rs-input-overlay)
+[![Dependencies](https://img.shields.io/badge/Harici_Paket-0_(Sıfır_Şişkinlik)-blueviolet)](https://github.com/herkunftrlx/rs-input-overlay)
+[![License: MIT](https://img.shields.io/badge/Lisans-MIT-blue.svg)](LICENSE)
 
-An ultra-lightweight (~285 KB), **zero-dependency**, **100% memory-safe Rust** gaming input overlay and real-time **Clicks-Per-Second (CPS)** HUD for Windows.
+Windows için saf Rust ile sıfırdan yazılmış; **~285 KB**, **sıfır harici bağımlılığa** sahip, **%100 bellek güvenli** oyun klavye/fare katmanı ve gerçek zamanlı **Saniye Başına Tıklama (CPS)** göstergesi.
 
-Engineered from scratch to replace heavy .NET/WPF overlays and eliminate `WH_MOUSE_LL` global hook lag. Uses direct Win32 `WM_INPUT` (`RIDEV_INPUTSINK`) hardware packets and a custom Signed Distance Field (SDF) software rasterizer backed by `UpdateLayeredWindow`.
-
----
-
-## ✨ Key Engineering Highlights
-
-- **⚡ Zero Input Lag (`0.00ms` Overhead):** Captures mouse clicks, wheel scrolling, and keystrokes asynchronously via `RegisterRawInputDevices` (`RIDEV_INPUTSINK`) paired with a lock-free `GetAsyncKeyState` hardware state watchdog. Never stalls the Windows input hook chain.
-- **🎯 Pixel-Perfect 5-Row Left Keyboard + Contoured Gaming Mouse:**
-  - **5 Keyboard Rows (Flush at `260.0 px`):**
-    - Row 0: `ESC`, `1`, `2`, `3`, `4`, `5`
-    - Row 1: `TAB`, `Q`, `W`, `E`, `R`, `T`
-    - Row 2: `CAPS`, `A`, `S`, `D`, `F`, `G`
-    - Row 3 (ANSI): `SHIFT` (`86 px`), `Z`, `X`, `C`, `V`
-    - Row 3 (ISO): `SHIFT` (`48 px`), `<` (`34 px`), `Z`, `X`, `C`, `V`
-    - Row 4: `CTRL`, `WIN`, `ALT`, `SPACE` (`116 px`)
-  - **Contoured Gaming Mouse HUD (`132 × 182 px`):** Split `LMB` / `RMB` triggers, animated `Wheel` with scrolling tread notches, `DPI` center button, `Side1` (`Back`) & `Side2` (`Forward`) thumb buttons, and a Bezier palm contour arc.
-- **🔥 Real-Time Sliding-Window CPS Counter:**
-  - Tracks **Left CPS** and **Right CPS** in an exact `1000ms` rolling window + session **Peak CPS**.
-  - **Thumb Button CPS Mapping:** Pressing `Side1` (`XBUTTON1`) also triggers `LMB` + Left CPS; pressing `Side2` (`XBUTTON2`) also triggers `RMB` + Right CPS.
-- **🎨 6 Visual Styles & 6 Color Presets:**
-  - **Styles:** `Gradient`, `Neon`, `Outline`, `Glass`, `Circuit`, `Pearl`
-  - **Presets:** `Sunset` (`#FFB25B` → `#C079F2`), `Aurora`, `Ocean`, `Rose`, `Sakura 🌸`, `Cyber`
-- **🖥️ Native Dark-Mode Settings UI & System Tray:**
-  - Interactive 4-tab Settings dashboard with live HUD preview, sliders, and game/process whitelisting (`onlySelectedApps`).
-  - Global hotkey **`Ctrl + Alt + F10`** to toggle HUD visibility at any time.
-  - Full backward compatibility with `InputOverlayConfig.json` and legacy `Input Overlay.ini` (`COLORREF` decimal colors).
+Ağır .NET/WPF katmanlarının yerini almak ve `WH_MOUSE_LL` genel kanca (hook) gecikmesini tamamen ortadan kaldırmak için tasarlandı. Doğrudan Win32 `WM_INPUT` (`RIDEV_INPUTSINK`) donanım paketlerini ve `UpdateLayeredWindow` destekli özel bir Signed Distance Field (SDF) yazılım çizim motorunu kullanır; oyunlara DLL enjekte etmediğinden anti-cheat dostudur.
 
 ---
 
-## 🚀 Quick Start
+## ✨ Öne Çıkan Mühendislik Özellikleri
 
-### Run or Install from Source
+- **⚡ Sıfır Giriş Gecikmesi (`0.00 ms` Ek Yük):** Fare tıklamalarını, tekerlek kaydırmalarını ve klavye basışlarını `RegisterRawInputDevices` (`RIDEV_INPUTSINK`) üzerinden eşzamansız yakalar ve kilitsiz `GetAsyncKeyState` donanım gözcüsüyle doğrular. Windows girdi zincirini asla kilitlemez.
+- **🎯 Piksel Kusursuzluğunda 5 Satırlı Sol Klavye + Ergonomik Oyuncu Faresi:**
+  - **5 Klavye Satırı (`260.0 px` hizalı):**
+    - Satır 0: `ESC`, `1`, `2`, `3`, `4`, `5`
+    - Satır 1: `TAB`, `Q`, `W`, `E`, `R`, `T`
+    - Satır 2: `CAPS`, `A`, `S`, `D`, `F`, `G`
+    - Satır 3 (ANSI): `SHIFT` (`86 px`), `Z`, `X`, `C`, `V`
+    - Satır 3 (ISO): `SHIFT` (`55 px`), `\` (`37 px`), `Z`, `X`, `C`, `V`
+    - Satır 4: `CTRL`, `WIN`, `ALT`, `SPACE` (`126 px`)
+  - **Oyuncu Faresi Katmanı:** Ayrılmış Sol (`LMB`) / Sağ (`RMB`) tıklamalar, hareketli tırtıklı `Tekerlek`, orta `DPI` düğmesi, `Side1` (Geri) & `Side2` (İleri) başparmak tuşları ve Bezier avuç içi kontur çizgisi.
+- **🔥 Gerçek Zamanlı Kayan Pencereli CPS Sayacı:**
+  - Tam `1000 ms` kayan pencerede canlı **Sol CPS** ve **Sağ CPS** + oturum içi **En Yüksek CPS (Peak)** takibi yapar.
+  - **Başparmak Tuşu CPS Eşlemesi:** `Side1` (`XBUTTON1`) basışı `LMB` + Sol CPS'i; `Side2` (`XBUTTON2`) basışı ise `RMB` + Sağ CPS'i tetikler.
+- **🎨 6 Görsel Stil ve 6 Renk Ön Ayarı:**
+  - **Stiller:** `Gradyan` (`Gradient`), `Neon`, `Çerçeve` (`Outline`), `Cam` (`Glass`), `Devre` (`Circuit`), `İnci` (`Pearl`)
+  - **Renk Ön Ayarları:** `Gün Batımı` (`#FFB25B` → `#C079F2`), `Kuzey Işıkları`, `Okyanus`, `Gül`, `Sakura 🌸`, `Siber`
+- **🖥️ Türkçe Koyu Mod Ayar Paneli ve Sistem Tepsisi:**
+  - Canlı katman önizlemesi, kaydırıcılar ve oyun/uygulama beyaz listesi (`onlySelectedApps`) içeren 4 sekmeli etkileşimli kontrol paneli.
+  - İstediğiniz zaman katmanı gizlemek/göstermek için genel kısayol: **`Ctrl + Alt + F10`**.
+  - `InputOverlayConfig.json` ve eski `Input Overlay.ini` (`COLORREF` ondalık renkleri) ile tam geriye dönük uyumluluk.
+
+---
+
+## 🚀 Hızlı Başlangıç
+
+### Seçenek 1: Taşınabilir İkili (Portable)
+[**Releases**](https://github.com/herkunftrlx/rs-input-overlay/releases) sayfasından güncel `rust-input-overlay.exe` (veya `rust-input-overlay-windows-x64.zip`) dosyasını indirin ve çift tıklayarak çalıştırın.
+
+### Seçenek 2: Kaynak Koddan Derleme veya Kurulum
 ```powershell
 cargo test
 cargo build --release
-# Optional: install globally into ~/.cargo/bin
+# İsteğe bağlı: ~/.cargo/bin içine genel olarak kurun
 cargo install --path .
 ```
 
-### Controls & Shortcuts
-- **`Ctrl + Alt + F10`** — Toggle Overlay HUD visibility anywhere
-- **System Tray Icon** — Left-click to open Settings, Right-click for quick Presets, Drag Mode, or Exit
-- **Drag Mode** — Toggle `"Move Overlay"` in Settings or Tray Menu to drag the HUD anywhere on screen (`ESC` or Right-Click locks it back into click-through mode)
+### Kontroller ve Kısayollar
+- **`Ctrl + Alt + F10`** — Katman görünürlüğünü her yerden aç / kapat
+- **Sistem Tepsisi Simgesi** — Sol tık ile Ayarları aç, Sağ tık ile hızlı Renk Ön Ayarları, Taşıma Modu veya Çıkış menüsünü aç
+- **Taşıma Modu** — Ayarlardan veya tepsi menüsünden `"Katmanı Taşı"` seçeneğini açıp HUD'u ekranda sürükleyin (`Sağ Tık` veya ayardan kilitleme ile tıklama geçiren moda geri döner)
 
 ---
 
-*Crafted with 🦀 by **Deniz (`@herkunftrlx`)***
+## 🔐 Doğrulama (SHA-256 ve Derleme Kanıtı)
+
+Her resmi Windows sürüm ikilisi, doğrudan bu deponun kaynak kodundan GitHub Actions (`windows-latest`) üzerinde derlenir; `SHA256SUMS.txt` dosyası ve kriptografik **GitHub Build Provenance Attestation** ile yayımlanır:
+
+```powershell
+# SHA256SUMS.txt veya GitHub Release tablosundaki değerle karşılaştırın
+Get-FileHash .\rust-input-overlay.exe -Algorithm SHA256
+
+# İsteğe bağlı: İkili dosyanın bu GitHub deposundan derlendiğini kriptografik olarak doğrulayın
+gh attestation verify .\rust-input-overlay.exe --repo herkunftrlx/rs-input-overlay
+```
+
+---
+
+## 📜 Lisans
+
+[MIT Lisansı](LICENSE) altında lisanslanmıştır. Deniz (**`@herkunftrlx`**) tarafından 🦀 Rust ile geliştirildi.

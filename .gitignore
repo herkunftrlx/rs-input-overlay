@@ -1,5 +1,7 @@
 /target
 **/*.rs.bk
+*.pdb
 Cargo.lock
 InputOverlayConfig.json
 Input Overlay.ini
+.cargo/config.toml

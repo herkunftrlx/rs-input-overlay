@@ -66,7 +66,7 @@ impl Default for OverlayConfig {
             applications: vec![
                 r"C:\Program Files (x86)\Steam\steamapps\common\rocketleague\Binaries\Win64\RocketLeague.exe".to_string(),
                 r"C:\Program Files\BraveSoftware\Brave-Browser\Application\brave.exe".to_string(),
-                r"C:\Users\denizrl_\AppData\Roaming\ModrinthApp\meta\java_versions\zulu25.36.205-ca-jre25.0.4.1-win_x64\bin\javaw.exe".to_string(),
+                "javaw.exe".to_string(),
             ],
         }
     }
@@ -74,53 +74,59 @@ impl Default for OverlayConfig {
 
 impl OverlayConfig {
     pub fn config_path() -> PathBuf {
-        if let Ok(exe) = env::current_exe() {
-            if let Some(dir) = exe.parent() {
-                let candidate = dir.join("InputOverlayConfig.json");
-                if candidate.exists() {
-                    return candidate;
-                }
-                // Check if we're in target/release or cargo bin, still save next to exe unless local exists
-                let local = PathBuf::from("InputOverlayConfig.json");
-                if local.exists() {
-                    return local;
-                }
+        if let Ok(exe) = env::current_exe()
+            && let Some(dir) = exe.parent()
+        {
+            let candidate = dir.join("InputOverlayConfig.json");
+            if candidate.exists() {
                 return candidate;
             }
+            // target/release veya cargo bin içinde çalışıyor olsak bile yerel dosya yoksa .exe yanına kaydet
+            let local = PathBuf::from("InputOverlayConfig.json");
+            if local.exists() {
+                return local;
+            }
+            return candidate;
         }
         PathBuf::from("InputOverlayConfig.json")
     }
 
     pub fn find_ini_path() -> Option<PathBuf> {
-        if let Ok(exe) = env::current_exe() {
-            if let Some(dir) = exe.parent() {
-                let local = dir.join("Input Overlay.ini");
-                if local.exists() {
-                    return Some(local);
-                }
+        if let Ok(exe) = env::current_exe()
+            && let Some(dir) = exe.parent()
+        {
+            let local = dir.join("Input Overlay.ini");
+            if local.exists() {
+                return Some(local);
             }
         }
-        let qol_ini = PathBuf::from(r"C:\Users\denizrl_\Desktop\folder\QoL\Input-Overlay-windows-x64\Input Overlay.ini");
-        if qol_ini.exists() {
-            return Some(qol_ini);
+        if let Ok(profile) = env::var("USERPROFILE") {
+            let qol_ini = PathBuf::from(profile)
+                .join(r"Desktop\folder\QoL\Input-Overlay-windows-x64\Input Overlay.ini");
+            if qol_ini.exists() {
+                return Some(qol_ini);
+            }
         }
         None
     }
 
     pub fn load() -> Self {
         let json_path = Self::config_path();
-        if json_path.exists() {
-            if let Ok(content) = fs::read_to_string(&json_path) {
-                return Self::from_json(&content);
-            }
+        if json_path.exists()
+            && let Ok(content) = fs::read_to_string(&json_path)
+        {
+            return Self::from_json(&content);
         }
 
-        // Check existing QoL config as initial seed if present
-        let qol_json = PathBuf::from(r"C:\Users\denizrl_\Desktop\folder\QoL\overlayinput\InputOverlayConfig.json");
-        if qol_json.exists() {
-            if let Ok(content) = fs::read_to_string(&qol_json) {
+        // Varsa mevcut QoL yapılandırmasını başlangıç tohumu olarak kullan
+        if let Ok(profile) = env::var("USERPROFILE") {
+            let qol_json = PathBuf::from(profile)
+                .join(r"Desktop\folder\QoL\overlayinput\InputOverlayConfig.json");
+            if qol_json.exists()
+                && let Ok(content) = fs::read_to_string(&qol_json)
+            {
                 let mut cfg = Self::from_json(&content);
-                // Ensure newly launched app shows settings window first time unless toggled
+                // İlk açılışta kullanıcı özellikle kapatmadıysa ayarlar penceresinin görünmesini sağla
                 cfg.start_minimized = false;
                 cfg.only_selected_apps = false;
                 cfg.save();
@@ -129,10 +135,10 @@ impl OverlayConfig {
         }
 
         let mut cfg = Self::default();
-        if let Some(ini_path) = Self::find_ini_path() {
-            if let Ok(ini_text) = fs::read_to_string(ini_path) {
-                cfg.import_from_ini(&ini_text);
-            }
+        if let Some(ini_path) = Self::find_ini_path()
+            && let Ok(ini_text) = fs::read_to_string(ini_path)
+        {
+            cfg.import_from_ini(&ini_text);
         }
         cfg.save();
         cfg
@@ -283,10 +289,11 @@ impl OverlayConfig {
                 } else if key.eq_ignore_ascii_case("isoLayout") {
                     self.layout_mode = if val == "1" { "ISO".to_string() } else { "ANSI".to_string() };
                 }
-            } else if section.eq_ignore_ascii_case("Applications") {
-                if key.to_ascii_lowercase().starts_with("path") && !val.is_empty() {
-                    apps.push(val.to_string());
-                }
+            } else if section.eq_ignore_ascii_case("Applications")
+                && key.to_ascii_lowercase().starts_with("path")
+                && !val.is_empty()
+            {
+                apps.push(val.to_string());
             }
         }
 
@@ -321,14 +328,14 @@ impl OverlayConfig {
 
     pub fn parse_hex_color(hex: &str, fallback: Rgb) -> Rgb {
         let trimmed = hex.trim().trim_start_matches('#');
-        if trimmed.len() == 6 {
-            if let (Ok(r), Ok(g), Ok(b)) = (
+        if trimmed.len() == 6
+            && let (Ok(r), Ok(g), Ok(b)) = (
                 u8::from_str_radix(&trimmed[0..2], 16),
                 u8::from_str_radix(&trimmed[2..4], 16),
                 u8::from_str_radix(&trimmed[4..6], 16),
-            ) {
-                return Rgb::new(r, g, b);
-            }
+            )
+        {
+            return Rgb::new(r, g, b);
         }
         fallback
     }

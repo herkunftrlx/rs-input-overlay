@@ -10,7 +10,7 @@ pub struct RenderSurface {
     pub hbm: HBITMAP,
     pub old_hbm: HGDIOBJ,
     pub pixels: *mut u32,
-    // Scratch surface for alpha-accurate GDI text rendering
+    // Alpha-doğru GDI metin çizimi için geçici yüzey
     pub text_hdc: HDC,
     pub text_hbm: HBITMAP,
     pub text_old_hbm: HGDIOBJ,
@@ -30,7 +30,7 @@ impl RenderSurface {
                 bmiHeader: BITMAPINFOHEADER {
                     biSize: std::mem::size_of::<BITMAPINFOHEADER>() as u32,
                     biWidth: width,
-                    biHeight: -height, // Top-down DIB
+                    biHeight: -height, // Üstten aşağı DIB
                     biPlanes: 1,
                     biBitCount: 32,
                     biCompression: BI_RGB,
@@ -120,6 +120,7 @@ impl RenderSurface {
         }
     }
 
+    #[allow(clippy::too_many_arguments)]
     pub fn draw_text_pre_mul(
         &mut self,
         text: &str,
@@ -145,7 +146,7 @@ impl RenderSurface {
         }
 
         unsafe {
-            // Clear only the bounding box on text_pixels
+            // text_pixels üzerinde yalnızca sınırlayıcı kutuyu temizle
             for row in y0..y1 {
                 let row_start = (row * self.width + x0) as usize;
                 let row_len = (x1 - x0) as usize;
@@ -194,7 +195,7 @@ impl RenderSurface {
             SelectObject(self.text_hdc, old_font);
             DeleteObject(hfont as HGDIOBJ);
 
-            // Composite extracted luminance onto main premultiplied ARGB buffer
+            // Çıkarılan parlaklığı ana premultiplied ARGB tamponu üzerine birleştir
             for row in y0..y1 {
                 for col in x0..x1 {
                     let idx = (row * self.width + col) as usize;
@@ -291,7 +292,7 @@ pub fn draw_styled_box(
             let fx = px as f64 + 0.5;
             let d = sd_rounded_box(fx, fy, cx, cy, hw, hh, corners);
 
-            // 1. Outer Glow (when pressed or Neon style)
+            // 1. Dış Işıma (basıldığında veya Neon stilinde)
             if d > 0.0 {
                 if glow_radius > 0.1 && d < glow_radius * 2.2 {
                     let g_strength = if glow > 0.01 {
@@ -307,17 +308,17 @@ pub fn draw_styled_box(
                 continue;
             }
 
-            // 2. Inside / Boundary AA coverage
+            // 2. İç / Sınır AA kapsama alanı
             let shape_cov = (0.5 - d).clamp(0.0, 1.0);
             if shape_cov <= 0.001 {
                 continue;
             }
 
-            // Distance to inner edge of border
+            // Kenarlığın iç kenarına olan uzaklık
             let inner_d = d + border_thickness;
-            let border_cov = (0.5 + inner_d).clamp(0.0, 1.0); // 1.0 on border, 0.0 inside fill
+            let border_cov = (0.5 + inner_d).clamp(0.0, 1.0); // Kenarlıkta 1.0, dolgu içinde 0.0
 
-            // Compute idle fill & border colors based on style
+            // Stile göre boşta dolgu ve kenarlık renklerini hesapla
             let (idle_fill_r, idle_fill_g, idle_fill_b, idle_fill_a, idle_brd_r, idle_brd_g, idle_brd_b, idle_brd_a) =
                 if style_name.eq_ignore_ascii_case("Outline") {
                     (color.r, color.g, color.b, 0.02, color.r, color.g, color.b, 0.85)
@@ -333,7 +334,7 @@ pub fn draw_styled_box(
                         0.98,
                     )
                 } else if style_name.eq_ignore_ascii_case("Glass") {
-                    // Subtle glass specular gradient from top to bottom
+                    // Yukarıdan aşağıya hafif cam yansıma gradyanı
                     let v_t = ((fy - y) / h).clamp(0.0, 1.0);
                     let spec = (1.0 - v_t) * 0.35;
                     let gr = (color.r as f64 * 0.45 + 255.0 * 0.55) as u8;
@@ -357,11 +358,11 @@ pub fn draw_styled_box(
                         0.92,
                     )
                 } else {
-                    // Gradient (default)
+                    // Gradyan (varsayılan)
                     (color.r, color.g, color.b, base_alpha, color.r, color.g, color.b, 0.86)
                 };
 
-            // Interpolate between idle and pressed states using smooth `glow`
+            // Yumuşak `glow` değeriyle boşta ve basılı durumlar arasında ara değerle (enterpolasyon)
             let fill_r = (idle_fill_r as f64 + (color.r as f64 - idle_fill_r as f64) * glow) as u8;
             let fill_g = (idle_fill_g as f64 + (color.g as f64 - idle_fill_g as f64) * glow) as u8;
             let fill_b = (idle_fill_b as f64 + (color.b as f64 - idle_fill_b as f64) * glow) as u8;
@@ -389,7 +390,7 @@ pub fn draw_palm_arc(
     scale: f64,
     overall_opacity: f64,
 ) {
-    // Quadratic Bezier: M 14,136 Q 42,122 70,136 in mouse local coordinates
+    // İkinci dereceden Bezier eğrisi: Fare yerel koordinatlarında M 14,136 Q 42,122 70,136
     let x0 = mx + 14.0 * scale;
     let y0 = my + 136.0 * scale;
     let x1 = mx + 42.0 * scale;
@@ -436,7 +437,7 @@ pub fn render_overlay_hud(
 
     surf.clear(0);
 
-    // Move Mode Bounding Box
+    // Taşıma Modu Sınır Çerçevesi
     if move_mode {
         let bw = surf.width as f64 - 4.0;
         let bh = surf.height as f64 - 4.0;
@@ -460,7 +461,7 @@ pub fn render_overlay_hud(
     let end_col = OverlayConfig::parse_hex_color(&config.end_color, Rgb::new(192, 121, 242));
     let border_w = (1.35 * scale).max(1.0);
 
-    // 1. Render Keyboard Keys
+    // 1. Klavye Tuşlarını Çiz
     for k in &state.keys {
         let kx = pad + k.x * scale;
         let ky = pad + k.y * scale;
@@ -502,7 +503,7 @@ pub fn render_overlay_hud(
         );
     }
 
-    // 2. Render Mouse Section (if enabled)
+    // 2. Fare Bölümünü Çiz (etkinse)
     if config.show_mouse {
         let mx = pad + 274.0 * scale;
         let my = pad + 0.0 * scale;
@@ -512,7 +513,7 @@ pub fn render_overlay_hud(
         let body_t = (274.0 + 42.0) / OVERLAY_WIDTH;
         let body_col = OverlayConfig::interpolate_color(start_col, end_col, body_t);
 
-        // Mouse Outer Shell
+        // Fare Dış Gövdesi
         draw_styled_box(
             surf,
             mx,
@@ -528,10 +529,10 @@ pub fn render_overlay_hud(
             0.0,
         );
 
-        // Subtle Inner Palm Contour Arc
+        // İç Avuç İçi Kontur Yay Çizgisi
         draw_palm_arc(surf, mx, my, scale, overall_op);
 
-        // Mouse Buttons (LMB, RMB, Wheel, Side2, Side1)
+        // Fare Tuşları (Sol Tık, Sağ Tık, Tekerlek, Side2, Side1)
         for m in &state.mouse_parts {
             let bx = pad + m.x * scale;
             let by = pad + m.y * scale;
@@ -568,7 +569,7 @@ pub fn render_overlay_hud(
                 glow,
             );
 
-            // Scroll wheel horizontal tread notches
+            // Kaydırma tekerleği yatay tırtık çizgileri
             if m.button == MouseButton::Middle {
                 for i in 0..4 {
                     let base_notch_y = 6.0 + (i as f64 * 6.5 + state.wheel_offset).rem_euclid(26.0);
@@ -581,7 +582,7 @@ pub fn render_overlay_hud(
                 }
             }
 
-            // CPS Labels on LMB and RMB
+            // Sol ve Sağ Tık üzerinde CPS Etiketleri
             if config.show_cps && (m.button == MouseButton::Left || m.button == MouseButton::Right) {
                 let cps_val = if m.button == MouseButton::Left {
                     state.current_left_cps
@@ -605,7 +606,7 @@ pub fn render_overlay_hud(
             }
         }
 
-        // Center DPI / Profile Button
+        // Orta DPI / Profil Düğmesi
         let dpi_w = 10.0 * scale;
         let dpi_h = 14.0 * scale;
         let dpi_x = mx + (mw - dpi_w) * 0.5;

@@ -64,11 +64,11 @@ impl SettingsGui {
     pub fn render(&mut self, config: &OverlayConfig, move_mode: bool, peak_cps: usize) {
         self.hit_regions.clear();
 
-        // Dark background (#121822)
+        // Koyu arka plan (#121822)
         let bg_main = (255u32 << 24) | (18u32 << 16) | (24u32 << 8) | 34u32;
         self.surface.clear(bg_main);
 
-        // Left Sidebar (#0E131B, width = 200)
+        // Sol Kenar Çubuğu (#0E131B, genişlik = 200)
         for y in 0..SETTINGS_H {
             for x in 0..200 {
                 let idx = (y * SETTINGS_W + x) as usize;
@@ -76,14 +76,14 @@ impl SettingsGui {
                     *self.surface.pixels.add(idx) = (255u32 << 24) | (14u32 << 16) | (19u32 << 8) | 27u32;
                 }
             }
-            // Divider line at x = 200
+            // x = 200 konumunda ayırıcı çizgi
             let div_idx = (y * SETTINGS_W + 200) as usize;
             unsafe {
                 *self.surface.pixels.add(div_idx) = (255u32 << 24) | (30u32 << 16) | (41u32 << 8) | 59u32;
             }
         }
 
-        // Logo Box
+        // Logo Kutusu
         draw_styled_box(
             &mut self.surface,
             20.0,
@@ -111,19 +111,19 @@ impl SettingsGui {
             true,
         );
         self.surface.draw_text_pre_mul(
-            "Input Overlay",
+            "Girdi Katmanı",
             62,
             20,
             130,
             22,
-            17,
+            16,
             FW_BOLD,
             Rgb::new(255, 255, 255),
             1.0,
             false,
         );
         self.surface.draw_text_pre_mul(
-            "Pure Rust 144Hz 🦀",
+            "Saf Rust 144Hz 🦀",
             62,
             40,
             130,
@@ -135,9 +135,9 @@ impl SettingsGui {
             false,
         );
 
-        // Sidebar Navigation Items
+        // Kenar Çubuğu Gezinme Öğeleri
         self.surface.draw_text_pre_mul(
-            "PREFERENCES",
+            "TERCİHLER",
             22,
             78,
             140,
@@ -149,7 +149,7 @@ impl SettingsGui {
             false,
         );
 
-        let tabs = ["Overlay & Theme", "Layout & CPS", "Games & Filter", "General & Hotkeys"];
+        let tabs = ["Katman ve Tema", "Yerleşim ve CPS", "Oyunlar ve Filtre", "Genel ve Kısayollar"];
         for (i, label) in tabs.iter().enumerate() {
             let ny = 102 + (i as i32) * 42;
             let active = self.active_tab == i;
@@ -171,11 +171,11 @@ impl SettingsGui {
             }
             self.surface.draw_text_pre_mul(
                 label,
-                28,
+                26,
                 ny,
-                150,
+                156,
                 36,
-                14,
+                13,
                 if active { FW_BOLD } else { FW_MEDIUM },
                 if active {
                     Rgb::new(255, 255, 255)
@@ -195,7 +195,7 @@ impl SettingsGui {
             });
         }
 
-        // Move Overlay Quick Button in Sidebar
+        // Kenar Çubuğundaki Katman Taşıma Hızlı Düğmesi
         let move_y = SETTINGS_H - 108;
         let move_col = if move_mode {
             Rgb::new(78, 237, 154)
@@ -218,15 +218,15 @@ impl SettingsGui {
         );
         self.surface.draw_text_pre_mul(
             if move_mode {
-                "Lock Overlay Position"
+                "Katman Konumunu Kilitle"
             } else {
-                "Move Overlay (Drag)"
+                "Katmanı Taşı (Sürükle)"
             },
             16,
             move_y,
             168,
             36,
-            13,
+            12,
             FW_BOLD,
             Rgb::new(255, 255, 255),
             1.0,
@@ -241,7 +241,7 @@ impl SettingsGui {
             action: UiAction::ToggleMoveMode,
         });
 
-        // Exit Button in Sidebar
+        // Kenar Çubuğundaki Çıkış Düğmesi
         let exit_y = SETTINGS_H - 60;
         draw_styled_box(
             &mut self.surface,
@@ -258,12 +258,12 @@ impl SettingsGui {
             0.0,
         );
         self.surface.draw_text_pre_mul(
-            "Exit Input Overlay",
+            "Girdi Katmanından Çık",
             16,
             exit_y,
             168,
             36,
-            13,
+            12,
             FW_SEMIBOLD,
             Rgb::new(244, 114, 182),
             1.0,
@@ -278,7 +278,7 @@ impl SettingsGui {
             action: UiAction::ExitApp,
         });
 
-        // Main Content Area (Right of x=200)
+        // Ana İçerik Alanı (x=200 sağ tarafı)
         match self.active_tab {
             0 => self.render_tab_overlay(config),
             1 => self.render_tab_layout(config, move_mode),
@@ -290,7 +290,7 @@ impl SettingsGui {
     fn render_tab_overlay(&mut self, config: &OverlayConfig) {
         let cx = 232;
         self.surface.draw_text_pre_mul(
-            "Overlay Appearance",
+            "Katman Görünümü",
             cx,
             22,
             400,
@@ -302,7 +302,7 @@ impl SettingsGui {
             false,
         );
         self.surface.draw_text_pre_mul(
-            "Sub-pixel SDF anti-aliased rendering with zero input latency.",
+            "Sıfır giriş gecikmeli alt-piksel SDF yumuşak kenar çizimi.",
             cx,
             54,
             520,
@@ -314,12 +314,19 @@ impl SettingsGui {
             false,
         );
 
-        // Style Pills Row
-        let styles: [&'static str; 6] = ["Gradient", "Neon", "Outline", "Glass", "Circuit", "Pearl"];
-        for (i, &st) in styles.iter().enumerate() {
+        // Stil Seçim Satırı
+        let styles: [(&'static str, &'static str); 6] = [
+            ("Gradyan", "Gradient"),
+            ("Neon", "Neon"),
+            ("Çerçeve", "Outline"),
+            ("Cam", "Glass"),
+            ("Devre", "Circuit"),
+            ("İnci", "Pearl"),
+        ];
+        for (i, &(st_label, st_key)) in styles.iter().enumerate() {
             let px = cx + (i as i32) * 102;
             let py = 86;
-            let active = config.style.eq_ignore_ascii_case(st);
+            let active = config.style.eq_ignore_ascii_case(st_key);
             let pill_col = if active {
                 Rgb::new(244, 114, 182)
             } else {
@@ -340,7 +347,7 @@ impl SettingsGui {
                 if active { 0.3 } else { 0.0 },
             );
             self.surface.draw_text_pre_mul(
-                st,
+                st_label,
                 px,
                 py,
                 94,
@@ -357,11 +364,11 @@ impl SettingsGui {
                 w: 94,
                 h: 32,
                 is_slider: false,
-                action: UiAction::SetStyle(st),
+                action: UiAction::SetStyle(st_key),
             });
         }
 
-        // Live Preview Card Box
+        // Canlı Önizleme Kart Kutusu
         let prev_x = cx;
         let prev_y = 130;
         let prev_w = 616;
@@ -381,7 +388,7 @@ impl SettingsGui {
             0.0,
         );
 
-        // Render mini preview of the overlay inside the box
+        // Kutu içine katmanın mini önizlemesini çiz
         let mut preview_cfg = config.clone();
         preview_cfg.scale = 1.0;
         preview_cfg.overall_opacity = 1.0;
@@ -396,7 +403,7 @@ impl SettingsGui {
             false,
         );
 
-        // Blit preview_surface centered into self.surface
+        // preview_surface tamponunu self.surface ortasına aktar
         let dst_x0 = prev_x + (prev_w - self.preview_surface.width) / 2;
         let dst_y0 = prev_y + (prev_h - self.preview_surface.height) / 2;
         for ry in 0..self.preview_surface.height {
@@ -407,7 +414,7 @@ impl SettingsGui {
                     let r = ((px >> 16) & 0xFF) as u8;
                     let g = ((px >> 8) & 0xFF) as u8;
                     let b = (px & 0xFF) as u8;
-                    // Since px is already premultiplied, un-premultiply for blend_pixel or blend directly
+                    // px önceden çarpılmış (premultiplied) olduğu için blend_pixel öncesi alfa bölmesini geri al
                     let ur = ((r as u32 * 255) / a.max(1)).min(255) as u8;
                     let ug = ((g as u32 * 255) / a.max(1)).min(255) as u8;
                     let ub = ((b as u32 * 255) / a.max(1)).min(255) as u8;
@@ -417,7 +424,7 @@ impl SettingsGui {
             }
         }
 
-        // Preview Toolbar Buttons (Idle/Pressed toggle, ANSI/ISO toggle, Mouse toggle)
+        // Önizleme Araç Çubuğu Düğmeleri (Boşta/Basılı, ANSI/ISO, Fare açık/kapalı)
         let bar_y = 354;
         self.draw_button(
             cx,
@@ -425,9 +432,9 @@ impl SettingsGui {
             135,
             30,
             if self.preview_pressed {
-                "State: Pressed 🔥"
+                "Durum: Basılı 🔥"
             } else {
-                "State: Idle"
+                "Durum: Boşta"
             },
             self.preview_pressed,
             UiAction::TogglePreviewPressed,
@@ -437,7 +444,7 @@ impl SettingsGui {
             bar_y,
             125,
             30,
-            &format!("Layout: {}", config.layout_mode),
+            &format!("Düzen: {}", config.layout_mode),
             is_iso,
             UiAction::ToggleLayoutMode,
         );
@@ -447,9 +454,9 @@ impl SettingsGui {
             165,
             30,
             if config.show_mouse {
-                "Mode: Keyboard + Mouse"
+                "Mod: Klavye + Fare"
             } else {
-                "Mode: Keyboard Only"
+                "Mod: Sadece Klavye"
             },
             config.show_mouse,
             UiAction::ToggleShowMouse,
@@ -459,14 +466,14 @@ impl SettingsGui {
             bar_y,
             161,
             30,
-            "Swap Colors ⇄",
+            "Renkleri Değiş ⇄",
             false,
             UiAction::SwapColors,
         );
 
-        // Color Presets Section
+        // Renk Ön Ayarları Bölümü
         self.surface.draw_text_pre_mul(
-            "Color Presets",
+            "Renk Ön Ayarları",
             cx,
             398,
             250,
@@ -478,16 +485,16 @@ impl SettingsGui {
             false,
         );
 
-        let presets: [(&'static str, &'static str, &'static str); 6] = [
-            ("Sunset", "#FFB25B", "#C079F2"),
-            ("Aurora", "#4EED9A", "#9B51E0"),
-            ("Ocean", "#40C9FF", "#4B72FA"),
-            ("Rose", "#FFB88C", "#EA5455"),
-            ("Sakura 🌸", "#FF9A9E", "#FECFEF"),
-            ("Cyber", "#00F2FE", "#4FACFE"),
+        let presets: [(&'static str, &'static str, &'static str, &'static str); 6] = [
+            ("Gün Batımı", "Sunset", "#FFB25B", "#C079F2"),
+            ("Kuzey Işıkları", "Aurora", "#4EED9A", "#9B51E0"),
+            ("Okyanus", "Ocean", "#40C9FF", "#4B72FA"),
+            ("Gül", "Rose", "#FFB88C", "#EA5455"),
+            ("Sakura 🌸", "Sakura 🌸", "#FF9A9E", "#FECFEF"),
+            ("Siber", "Cyber", "#00F2FE", "#4FACFE"),
         ];
 
-        for (i, &(name, c1_hex, c2_hex)) in presets.iter().enumerate() {
+        for (i, &(label_name, cfg_name, c1_hex, c2_hex)) in presets.iter().enumerate() {
             let col_idx = (i % 3) as i32;
             let row_idx = (i / 3) as i32;
             let px = cx + col_idx * 208;
@@ -514,7 +521,7 @@ impl SettingsGui {
                 if active { 0.35 } else { 0.0 },
             );
             self.surface.draw_text_pre_mul(
-                name,
+                label_name,
                 px + 12,
                 py + 4,
                 174,
@@ -544,16 +551,16 @@ impl SettingsGui {
                 w: 198,
                 h: 42,
                 is_slider: false,
-                action: UiAction::SetPreset(name, c1_hex, c2_hex),
+                action: UiAction::SetPreset(cfg_name, c1_hex, c2_hex),
             });
         }
 
-        // Fill Opacity Slider
+        // Dolgu Opaklığı Kaydırıcısı
         self.draw_slider(
             cx,
             546,
             616,
-            "Fill Opacity",
+            "Dolgu Opaklığı",
             &format!("{:.0}%", config.fill_opacity * 100.0),
             (config.fill_opacity - 0.04) / 0.96,
             UiAction::SliderFillOpacity(config.fill_opacity),
@@ -563,7 +570,7 @@ impl SettingsGui {
     fn render_tab_layout(&mut self, config: &OverlayConfig, move_mode: bool) {
         let cx = 232;
         self.surface.draw_text_pre_mul(
-            "Layout, Scale & CPS Counter",
+            "Yerleşim, Ölçek ve CPS Sayacı",
             cx,
             22,
             480,
@@ -578,66 +585,66 @@ impl SettingsGui {
         self.draw_checkbox(
             cx,
             78,
-            "Show Live CPS Counter on Mouse Buttons (LMB & RMB)",
+            "Fare Tuşları Üzerinde Canlı CPS Sayacını Göster (Sol & Sağ Tık)",
             config.show_cps,
             UiAction::ToggleShowCps,
         );
         self.draw_checkbox(
             cx,
             122,
-            "Show Ergonomic Gaming Mouse Silhouette Beside Keyboard",
+            "Klavyenin Yanında Ergonomik Oyuncu Faresi Siluetini Göster",
             config.show_mouse,
             UiAction::ToggleShowMouse,
         );
         self.draw_checkbox(
             cx,
             166,
-            "Keyboard Layout: ISO (Includes '\\' key next to Left Shift)",
+            "Klavye Düzeni: ISO (Sol Shift yanında '\\' tuşunu içerir)",
             config.layout_mode.eq_ignore_ascii_case("ISO"),
             UiAction::ToggleLayoutMode,
         );
         self.draw_checkbox(
             cx,
             210,
-            "Anchor Overlay Relative to Bottom of Screen",
+            "Katmanı Ekranın Alt Kenarına Göre Hizala",
             config.anchor_bottom,
             UiAction::ToggleAnchorBottom,
         );
 
-        // Scale Slider (40% to 200%)
+        // Ölçek Kaydırıcısı (%40 - %200)
         let scale_norm = ((config.scale - 0.40) / 1.60).clamp(0.0, 1.0);
         self.draw_slider(
             cx,
             275,
             616,
-            "Overlay Scale (40% - 200%)",
+            "Katman Ölçeği (%40 - %200)",
             &format!("{:.0}%", config.scale * 100.0),
             scale_norm,
             UiAction::SliderScale(config.scale),
         );
 
-        // Overall Opacity Slider (10% to 100%)
+        // Genel Opaklık Kaydırıcısı (%10 - %100)
         let op_norm = ((config.overall_opacity - 0.10) / 0.90).clamp(0.0, 1.0);
         self.draw_slider(
             cx,
             355,
             616,
-            "Master HUD Opacity (10% - 100%)",
+            "Genel HUD Opaklığı (%10 - %100)",
             &format!("{:.0}%", config.overall_opacity * 100.0),
             op_norm,
             UiAction::SliderOverallOpacity(config.overall_opacity),
         );
 
-        // Move Mode Card
+        // Taşıma Modu Düğmesi
         self.draw_button(
             cx,
             445,
-            300,
+            320,
             42,
             if move_mode {
-                "✓ Drag Mode Active — Click to Lock"
+                "✓ Sürükleme Modu Açık — Kilitlemek İçin Tıkla"
             } else {
-                "Unlock & Drag Overlay Position"
+                "Kilidi Aç ve Katman Konumunu Sürükle"
             },
             move_mode,
             UiAction::ToggleMoveMode,
@@ -647,7 +654,7 @@ impl SettingsGui {
     fn render_tab_apps(&mut self, config: &OverlayConfig) {
         let cx = 232;
         self.surface.draw_text_pre_mul(
-            "Games & Application Filter",
+            "Oyun ve Uygulama Filtresi",
             cx,
             22,
             480,
@@ -662,13 +669,13 @@ impl SettingsGui {
         self.draw_checkbox(
             cx,
             78,
-            "Only display HUD when a listed game/application is in the foreground",
+            "HUD'u yalnızca listedeki bir oyun/uygulama ön plandayken göster",
             config.only_selected_apps,
             UiAction::ToggleOnlySelectedApps,
         );
 
         self.surface.draw_text_pre_mul(
-            "Configured Executables (Matched by filename or full path):",
+            "Tanımlı Uygulamalar (Dosya adı veya tam yol ile eşleşir):",
             cx,
             132,
             520,
@@ -715,7 +722,7 @@ impl SettingsGui {
     fn render_tab_general(&mut self, config: &OverlayConfig, peak_cps: usize) {
         let cx = 232;
         self.surface.draw_text_pre_mul(
-            "General & Engine Telemetry",
+            "Genel Ayarlar ve Motor Telemetrisi",
             cx,
             22,
             480,
@@ -728,10 +735,10 @@ impl SettingsGui {
         );
 
         self.surface.draw_text_pre_mul(
-            "Global Toggle Hotkey:  Ctrl + Alt + F10  (Instant Hide / Show HUD)",
+            "Genel Görünürlük Kısayolu:  Ctrl + Alt + F10  (Anında Gizle / Göster)",
             cx,
             74,
-            550,
+            600,
             24,
             14,
             FW_BOLD,
@@ -743,20 +750,20 @@ impl SettingsGui {
         self.draw_checkbox(
             cx,
             118,
-            "Click-Through HUD (Passes all mouse clicks directly into games)",
+            "Tıklama Geçiren HUD (Tüm fare tıklamalarını doğrudan oyuna geçirir)",
             config.click_through,
             UiAction::ToggleClickThrough,
         );
         self.draw_checkbox(
             cx,
             162,
-            "Start Minimized in Windows System Tray",
+            "Windows Sistem Tepsisinde Küçültülmüş Başlat",
             config.start_minimized,
             UiAction::ToggleStartMinimized,
         );
 
         self.surface.draw_text_pre_mul(
-            &format!("Session Peak Click Speed:  {} CPS  |  Engine: Win32 RawInput + SDF 144Hz", peak_cps),
+            &format!("Oturum En Yüksek Hızı:  {} CPS  |  Motor: Win32 RawInput + SDF 144Hz", peak_cps),
             cx,
             225,
             600,
@@ -771,9 +778,9 @@ impl SettingsGui {
         self.draw_button(
             cx,
             280,
-            220,
+            240,
             38,
-            "Reset All Settings to Default",
+            "Tüm Ayarları Varsayılana Sıfırla",
             false,
             UiAction::ResetDefaults,
         );

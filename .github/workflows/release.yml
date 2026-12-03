@@ -1,4 +1,4 @@
-name: Build & Release Windows Binary
+name: Windows Taşınabilir İkiliyi Derle ve Yayınla
 
 on:
   push:
@@ -8,54 +8,94 @@ on:
 
 permissions:
   contents: write
+  id-token: write
+  attestations: write
 
 jobs:
   build-windows:
-    name: Build Windows x86_64 Portable EXE
+    name: Windows x64 Taşınabilir EXE Derleme
     runs-on: windows-latest
     steps:
-      - name: Checkout repository
+      - name: Depoyu indir
         uses: actions/checkout@v4
 
-      - name: Install Rust Stable Toolchain
+      - name: Rust Stable araç zincirini kur
         uses: dtolnay/rust-toolchain@stable
 
-      - name: Run Unit Test Suite
+      - name: Birim test paketini çalıştır
         run: cargo test
 
-      - name: Build Optimized Release Binary
+      - name: Optimize edilmiş Release ikilisini derle
         run: cargo build --release
 
-      - name: Package Portable Archive
+      - name: Taşınabilir arşivi paketle
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path dist
           Copy-Item target/release/rust-input-overlay.exe dist/rust-input-overlay.exe
           Copy-Item README.md dist/README.md
+          Copy-Item LICENSE dist/LICENSE
           Compress-Archive -Path dist/* -DestinationPath rust-input-overlay-windows-x64.zip -Force
 
-      - name: Upload Build Artifact
+      - name: SHA-256 özetlerini hesapla
+        id: checksums
+        shell: pwsh
+        run: |
+          $exeHash = (Get-FileHash "target/release/rust-input-overlay.exe" -Algorithm SHA256).Hash.ToUpperInvariant()
+          $zipHash = (Get-FileHash "rust-input-overlay-windows-x64.zip" -Algorithm SHA256).Hash.ToUpperInvariant()
+          $content = "$exeHash  rust-input-overlay.exe`n$zipHash  rust-input-overlay-windows-x64.zip`n"
+          [System.IO.File]::WriteAllText((Join-Path $PWD "SHA256SUMS.txt"), $content, [System.Text.UTF8Encoding]::new($false))
+          "exe_sha256=$exeHash" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+          "zip_sha256=$zipHash" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+          Write-Host "rust-input-overlay.exe SHA-256: $exeHash"
+          Write-Host "rust-input-overlay-windows-x64.zip SHA-256: $zipHash"
+
+      - name: Derleme Kanıtı (Build Provenance) oluştur
+        uses: actions/attest-build-provenance@v4
+        with:
+          subject-path: |
+            target/release/rust-input-overlay.exe
+            rust-input-overlay-windows-x64.zip
+
+      - name: Derleme çıktılarını yükle
         uses: actions/upload-artifact@v4
         with:
           name: rust-input-overlay-windows-x64
           path: |
             target/release/rust-input-overlay.exe
             rust-input-overlay-windows-x64.zip
+            SHA256SUMS.txt
 
-      - name: Create or Update Latest GitHub Release
+      - name: GitHub Sürümü (Release) oluştur veya güncelle
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.0
-          name: "🦀 rust-input-overlay v1.0.0 — 144Hz Gaming Input & CPS HUD (Windows x64)"
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || 'v1.0.0' }}
+          name: "🦀 rust-input-overlay ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || 'v1.0.0' }} — 144 Hz Oyun Girdi Katmanı ve CPS Sayacı (Windows x64)"
           body: |
-            ### 🦀 rust-input-overlay v1.0.0 (Portable Windows x64)
-            - **Zero-Lag Hardware Capture:** Native Win32 `WM_INPUT` (`RIDEV_INPUTSINK`) + `GetAsyncKeyState` reconciliation (`0.00ms` mouse/keyboard latency impact).
-            - **144Hz Per-Pixel Alpha HUD:** Signed Distance Field (SDF) anti-aliased rendering over `UpdateLayeredWindow` (`WS_EX_LAYERED | WS_EX_TRANSPARENT`).
-            - **Real-Time Sliding-Window CPS Counter:** Live Left & Right Clicks-Per-Second (`1000ms` rolling window) + Peak CPS tracking + Side thumb button (`XBUTTON1`/`XBUTTON2`) CPS mapping.
-            - **6 Visual Styles & 6 Color Presets:** `Gradient`, `Neon`, `Outline`, `Glass`, `Circuit`, `Pearl` + `Sunset`, `Aurora`, `Ocean`, `Rose`, `Sakura 🌸`, `Cyber`.
-            - **Zero External Dependencies:** Pure Rust + native Win32/GDI (~285 KB standalone `.exe`).
+            ### 🦀 rust-input-overlay (Taşınabilir Windows x64)
+            - **Sıfır Gecikmeli Donanım Yakalama:** Yerel Win32 `WM_INPUT` (`RIDEV_INPUTSINK`) + `GetAsyncKeyState` doğrulaması (`0.00 ms` ek gecikme).
+            - **144 Hz Piksel Bazlı Alfa Katman:** `UpdateLayeredWindow` (`WS_EX_LAYERED | WS_EX_TRANSPARENT`) üzerinde Signed Distance Field (SDF) yazılım çizimi.
+            - **Gerçek Zamanlı Kayan Pencereli CPS Sayacı:** `1000 ms` kayan pencerede canlı Sol ve Sağ Tık/sn + En Yüksek CPS takibi + yan başparmak tuşu (`XBUTTON1`/`XBUTTON2`) CPS eşlemesi.
+            - **6 Görsel Stil ve 6 Renk Ön Ayarı:** Gradyan, Neon, Çerçeve, Cam, Devre, İnci + Gün Batımı, Kuzey Işıkları, Okyanus, Gül, Sakura 🌸, Siber.
+            - **Harici Bağımlılık Yok:** Saf Rust + yerel Win32/GDI tek taşınabilir `.exe`.
+
+            ### 🔐 SHA-256 Doğrulama
+            GitHub Actions (`windows-latest`) üzerinde doğrudan kaynak koddan derlenmiş ve kriptografik Derleme Kanıtı (Build Provenance Attestation) ile imzalanmıştır.
+
+            | Dosya | SHA-256 |
+            |---|---|
+            | `rust-input-overlay.exe` | `${{ steps.checksums.outputs.exe_sha256 }}` |
+            | `rust-input-overlay-windows-x64.zip` | `${{ steps.checksums.outputs.zip_sha256 }}` |
+
+            ```powershell
+            # İndirdiğiniz dosyanın SHA-256 özetini kontrol edin
+            Get-FileHash .\rust-input-overlay.exe -Algorithm SHA256
+            # İsteğe bağlı: Dosyanın bu GitHub deposundan derlendiğini kriptografik olarak doğrulayın
+            gh attestation verify .\rust-input-overlay.exe --repo ${{ github.repository }}
+            ```
           files: |
             target/release/rust-input-overlay.exe
             rust-input-overlay-windows-x64.zip
+            SHA256SUMS.txt
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
